@@ -1,0 +1,145 @@
+.ui-modal.vm-details-modal {
+  /* Same height on every tab, tall enough for the VNC console. */
+  height: min(92vh, 980px);
+}
+
+.vm-details-modal .modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.vm-details-modal .modal-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.vm-details-modal .modal-title {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.vm-details-modal .modal-close {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: transform 0.2s ease, color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.vm-details-modal .modal-close:hover {
+  transform: translateY(-1px);
+  color: var(--color-text);
+  border-color: rgba(var(--color-primary-rgb), 0.28);
+  background: rgba(var(--color-primary-rgb), 0.08);
+}
+
+.config-section {
+  animation: fadeIn 0.2s ease;
+}
+
+.vnc-console-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+
+.vnc-console-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.vnc-console-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.vnc-console-description {
+  margin: 6px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.vnc-console-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.vnc-console-frame-wrapper {
+  flex: 1;
+  min-height: 620px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  background: #000;
+  box-shadow: var(--shadow-md);
+}
+
+.vnc-console-frame {
+  display: block;
+  width: 100%;
+  height: min(72vh, 720px);
+  min-height: 620px;
+  border: 0;
+  background: #000;
+}
+
+.vm-details-modal .vnc-console-section {
+  height: calc(92vh - 180px);
+}
+
+.config-value {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 768px) {
+
+
+
+  .vnc-console-header {
+    flex-direction: column;
+  }
+
+  .vnc-console-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+    .vnc-console-frame-wrapper {
+      min-height: 60vh;
+    }
+
+  .vnc-console-frame {
+    height: 60vh;
+    min-height: 60vh;
+  }
+}

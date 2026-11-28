@@ -1,0 +1,9 @@
+npm
+node_modules
+dist
+.vite
+.git
+*.log
+*.env
+.env*
+bun.lockb

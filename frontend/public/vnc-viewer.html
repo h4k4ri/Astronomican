@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VNC Console</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        background: #080c0f;
+        color: #f2f4f5;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        overflow: hidden;
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .shell {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+      }
+
+      .toolbar-button {
+        appearance: none;
+        border: 1px solid rgba(174, 183, 191, 0.22);
+        background: rgba(16, 22, 27, 0.96);
+        color: #f2f4f5;
+        border-radius: 10px;
+        padding: 8px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .toolbar-button:hover {
+        border-color: rgba(217, 154, 54, 0.4);
+        color: #fff;
+      }
+
+      .floating-menu {
+        position: fixed;
+        top: 14px;
+        right: 14px;
+        z-index: 20;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+      }
+
+      .menu-trigger {
+        width: 42px;
+        height: 42px;
+        border-radius: 999px;
+        border: 1px solid rgba(174, 183, 191, 0.28);
+        background: rgba(16, 22, 27, 0.92);
+        color: #f2f4f5;
+        font-size: 22px;
+        line-height: 1;
+        cursor: pointer;
+        box-shadow: 0 16px 36px rgba(2, 6, 23, 0.38);
+      }
+
+      .menu-panel {
+        display: none;
+        width: min(360px, calc(100vw - 28px));
+        border: 1px solid rgba(174, 183, 191, 0.2);
+        border-radius: 14px;
+        background: rgba(16, 22, 27, 0.96);
+        box-shadow: 0 24px 60px rgba(2, 6, 23, 0.48);
+        overflow: hidden;
+      }
+
+      .menu-panel.visible {
+        display: block;
+      }
+
+      .menu-header,
+      .menu-actions,
+      .clipboard-panel {
+        padding: 12px;
+      }
+
+      .menu-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        border-bottom: 1px solid rgba(174, 183, 191, 0.14);
+      }
+
+      .menu-title {
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .menu-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .status {
+        font-size: 12px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(174, 183, 191, 0.12);
+        color: #aeb7bf;
+        white-space: nowrap;
+      }
+
+      .status.connected {
+        background: rgba(81, 209, 122, 0.14);
+        color: #51d17a;
+      }
+
+      .status.error {
+        background: rgba(239, 87, 87, 0.14);
+        color: #ef5757;
+      }
+
+      #screen {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        background: #000;
+      }
+
+      .clipboard-panel {
+        display: none;
+        flex-direction: column;
+        gap: 10px;
+        border-top: 1px solid rgba(174, 183, 191, 0.14);
+        background: rgba(2, 6, 23, 0.94);
+      }
+
+      .clipboard-panel.visible {
+        display: flex;
+      }
+
+      .clipboard-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .clipboard-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #aeb7bf;
+      }
+
+      .clipboard-textarea {
+        width: 100%;
+        min-height: 110px;
+        box-sizing: border-box;
+        resize: vertical;
+        border-radius: 12px;
+        border: 1px solid rgba(174, 183, 191, 0.2);
+        background: rgba(16, 22, 27, 0.9);
+        color: #f2f4f5;
+        padding: 10px 12px;
+        font-family: Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      .clipboard-textarea:focus {
+        outline: none;
+        border-color: rgba(217, 154, 54, 0.45);
+      }
+
+      .clipboard-hint {
+        font-size: 12px;
+        color: #aeb7bf;
+      }
+
+      .overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at top, rgba(217, 154, 54, 0.10), transparent 40%), #080c0f;
+        color: #f2f4f5;
+        pointer-events: none;
+      }
+
+      .overlay.hidden {
+        display: none;
+      }
+
+      .overlay-card {
+        max-width: 420px;
+        padding: 24px;
+        border-radius: 20px;
+        border: 1px solid rgba(174, 183, 191, 0.18);
+        background: rgba(16, 22, 27, 0.9);
+        box-shadow: 0 30px 60px rgba(2, 6, 23, 0.45);
+        text-align: center;
+      }
+
+      .overlay-card h2 {
+        margin: 0 0 10px;
+        font-size: 18px;
+      }
+
+      .overlay-card p {
+        margin: 0;
+        color: #aeb7bf;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div id="screen"></div>
+    </div>
+
+    <div class="floating-menu">
+      <button id="toggleMenu" class="menu-trigger" type="button" title="Console options">...</button>
+      <div id="menuPanel" class="menu-panel">
+        <div class="menu-header">
+          <span class="menu-title">Console</span>
+          <div id="status" class="status">connecting</div>
+        </div>
+        <div class="menu-actions">
+          <button id="sendEnter" class="toolbar-button" type="button">Enter</button>
+          <button id="sendCtrlAltDel" class="toolbar-button" type="button">Ctrl+Alt+Del</button>
+          <button id="toggleClipboard" class="toolbar-button" type="button">Clipboard</button>
+        </div>
+        <div id="clipboardPanel" class="clipboard-panel">
+          <div class="clipboard-row">
+            <span class="clipboard-label">Área de transferência</span>
+            <button id="pasteToVm" class="toolbar-button" type="button">Colar na VM</button>
+            <button id="copyFromVm" class="toolbar-button" type="button">Copiar da VM</button>
+            <span id="clipboardStatus" class="clipboard-hint">Use o campo abaixo para enviar ou receber texto.</span>
+          </div>
+          <textarea
+            id="clipboardText"
+            class="clipboard-textarea"
+            placeholder="Cole aqui o texto que deseja enviar para a VM, ou deixe o noVNC preencher o conteúdo recebido do guest."
+          ></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div id="overlay" class="overlay">
+      <div class="overlay-card">
+        <h2>Connecting to VM console</h2>
+        <p id="message">Waiting for the remote session to become ready.</p>
+      </div>
+    </div>
+
+    <script type="module">
+      const params = new URLSearchParams(window.location.search);
+      const fragmentParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const rawWs = params.get('ws');
+      const username = fragmentParams.get('username') || params.get('username') || '';
+      const password = fragmentParams.get('password') || params.get('password') || '';
+      const ticket = fragmentParams.get('ticket') || '';
+      const statusEl = document.getElementById('status');
+      const messageEl = document.getElementById('message');
+      const overlayEl = document.getElementById('overlay');
+      const screenEl = document.getElementById('screen');
+      const toggleMenuEl = document.getElementById('toggleMenu');
+      const menuPanelEl = document.getElementById('menuPanel');
+      const clipboardPanelEl = document.getElementById('clipboardPanel');
+      const clipboardTextEl = document.getElementById('clipboardText');
+      const clipboardStatusEl = document.getElementById('clipboardStatus');
+      const sendEnterEl = document.getElementById('sendEnter');
+      const sendCtrlAltDelEl = document.getElementById('sendCtrlAltDel');
+      const toggleClipboardEl = document.getElementById('toggleClipboard');
+      const pasteToVmEl = document.getElementById('pasteToVm');
+      const copyFromVmEl = document.getElementById('copyFromVm');
+
+      function toWebSocketUrl(value) {
+        if (!value) {
+          throw new Error('Missing websocket URL');
+        }
+
+        const url = new URL(value, window.location.origin);
+        url.protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        return url.toString();
+      }
+
+      // The one-time ticket travels in the Sec-WebSocket-Protocol header (never in
+      // the URL, so it stays out of access logs). The server selects 'astronomican.v1'.
+      function ticketProtocols(ticket) {
+        if (!ticket) {
+          throw new Error('Missing session ticket');
+        }
+        return ['astronomican.v1', `astronomican.ticket.${ticket}`];
+      }
+
+      let rfb;
+      try {
+        const { default: RFB } = await import('/vendor/novnc/core/rfb.js');
+        const wsUrl = toWebSocketUrl(rawWs);
+        messageEl.textContent = 'The console is loading.';
+
+        const credentials = {};
+        if (username) credentials.username = username;
+        if (password) credentials.password = password;
+
+        rfb = new RFB(screenEl, wsUrl, {
+          shared: true,
+          credentials,
+          wsProtocols: ticketProtocols(ticket),
+        });
+        rfb.scaleViewport = true;
+        rfb.resizeSession = true;
+        rfb.viewOnly = false;
+        rfb.focusOnClick = true;
+
+        const setClipboardStatus = (text) => {
+          clipboardStatusEl.textContent = text;
+        };
+
+        const sleep = (ms) => new Promise(resolve => window.setTimeout(resolve, ms));
+
+        const keySymForText = (char) => {
+          const codePoint = char.codePointAt(0);
+          if (!codePoint) return 0;
+          return codePoint <= 0xff ? codePoint : 0x01000000 + codePoint;
+        };
+
+        const typeTextIntoVm = async (text) => {
+          for (const char of Array.from(text)) {
+            if (char === '\r') continue;
+            if (char === '\n') {
+              rfb.sendKey(0xff0d, 'Enter');
+            } else if (char === '\t') {
+              rfb.sendKey(0xff09, 'Tab');
+            } else {
+              rfb.sendKey(keySymForText(char), '');
+            }
+            await sleep(8);
+          }
+        };
+
+        const focusConsole = () => {
+          rfb.focus();
+          screenEl.focus();
+        };
+
+        screenEl.tabIndex = 0;
+        screenEl.addEventListener('click', focusConsole);
+
+        sendEnterEl.addEventListener('click', () => {
+          focusConsole();
+          rfb.sendKey(0xff0d, 'Enter');
+        });
+
+        sendCtrlAltDelEl.addEventListener('click', () => {
+          focusConsole();
+          rfb.sendCtrlAltDel();
+        });
+
+        toggleMenuEl.addEventListener('click', () => {
+          menuPanelEl.classList.toggle('visible');
+        });
+
+        toggleClipboardEl.addEventListener('click', () => {
+          clipboardPanelEl.classList.toggle('visible');
+        });
+
+        pasteToVmEl.addEventListener('click', async () => {
+          try {
+            const text = clipboardTextEl.value || await navigator.clipboard.readText();
+            if (!text) {
+              setClipboardStatus('Nada para colar.');
+              return;
+            }
+            focusConsole();
+            setClipboardStatus('Digitando texto na VM...');
+            await typeTextIntoVm(text);
+            setClipboardStatus('Texto digitado na VM.');
+            focusConsole();
+          } catch (error) {
+            setClipboardStatus(error.message || 'Falha ao ler a área de transferência.');
+          }
+        });
+
+        copyFromVmEl.addEventListener('click', async () => {
+          try {
+            const text = clipboardTextEl.value || '';
+            if (!text) {
+              setClipboardStatus('Nada para copiar.');
+              return;
+            }
+            await navigator.clipboard.writeText(text);
+            setClipboardStatus('Texto copiado para o navegador.');
+          } catch (error) {
+            setClipboardStatus(error.message || 'Falha ao copiar para a área de transferência.');
+          }
+        });
+
+        rfb.addEventListener('connect', () => {
+          statusEl.textContent = 'connected';
+          statusEl.className = 'status connected';
+          overlayEl.classList.add('hidden');
+          window.setTimeout(focusConsole, 50);
+        });
+
+        rfb.addEventListener('credentialsrequired', (event) => {
+          const types = event.detail?.types || [];
+          const requestedCredentials = {};
+          if (types.includes('username') && username) requestedCredentials.username = username;
+          if (types.includes('password') && password) requestedCredentials.password = password;
+
+          if (Object.keys(requestedCredentials).length === types.length) {
+            messageEl.textContent = 'Authenticating console session.';
+            rfb.sendCredentials(requestedCredentials);
+            return;
+          }
+
+          statusEl.textContent = 'credentials required';
+          statusEl.className = 'status error';
+          overlayEl.classList.remove('hidden');
+          messageEl.textContent = `Console requires missing credentials: ${types.join(', ') || 'unknown'}.`;
+        });
+
+        rfb.addEventListener('disconnect', (event) => {
+          statusEl.textContent = 'disconnected';
+          statusEl.className = 'status';
+          overlayEl.classList.remove('hidden');
+          messageEl.textContent = event.detail?.clean ? 'Session closed.' : 'The connection was interrupted.';
+        });
+
+        rfb.addEventListener('securityfailure', (event) => {
+          statusEl.textContent = 'error';
+          statusEl.className = 'status error';
+          overlayEl.classList.remove('hidden');
+          messageEl.textContent = event.detail?.reason || 'Security negotiation failed.';
+        });
+
+        rfb.addEventListener('clipboard', async (event) => {
+          const text = event.detail?.text || '';
+          clipboardTextEl.value = text;
+          if (!text) {
+            setClipboardStatus('Clipboard remoto vazio.');
+            return;
+          }
+
+          setClipboardStatus('Clipboard recebido da VM.');
+          try {
+            await navigator.clipboard.writeText(text);
+            setClipboardStatus('Clipboard recebido e copiado para o navegador.');
+          } catch {
+            // Keep the received content in the textarea for manual copy.
+          }
+        });
+      } catch (error) {
+        statusEl.textContent = 'error';
+        statusEl.className = 'status error';
+        messageEl.textContent = error.message || 'Unable to initialize console.';
+      }
+
+      window.addEventListener('beforeunload', () => {
+        if (rfb) {
+          rfb.disconnect();
+        }
+      });
+    </script>
+  </body>
+</html>

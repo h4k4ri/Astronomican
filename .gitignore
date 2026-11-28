@@ -1,0 +1,30 @@
+.env
+.env.local
+*.local
+
+# Secrets, certificates and machine-specific configuration
+.env.*
+!.env.example
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+
+# Backups
+backups/
+*.sql
+# ...but migrations are source
+!backend/migrations/*.sql
+
+# Dependencies and build output
+node_modules/
+frontend/dist/
+frontend/.vite/
+backend/api
+backend/mcp
+
+# Generated runtime and release artifacts
+/dist/
+*.log
+coverage/

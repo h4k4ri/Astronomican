@@ -1,0 +1,13 @@
+{
+  "server": "astronomican.example.com:8911",
+  "ca_fingerprint": "sha256:<64 hex digits shown in Astronomican > Agents>",
+  "node_name": "pve1",
+  "state_dir": "/var/lib/astronomican-agent",
+  "pve_url": "https://127.0.0.1:8006",
+  "pve_ca_file": "/etc/pve/pve-root-ca.pem",
+  "pve_token_id": "astronomican-agent@pve!agent",
+  "pve_token_secret_file": "/etc/astronomican-agent/pve-token.secret",
+  "agent_token_file": "/etc/astronomican-agent/agent-token.secret",
+  "qm_path": "/usr/sbin/qm",
+  "max_concurrent_jobs": 2
+}

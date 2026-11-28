@@ -1,0 +1,25 @@
+[Unit]
+Description=Astronomican node agent
+Documentation=https://github.com/astronomican
+After=network-online.target pve-cluster.service pveproxy.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/astronomican-agent run --config /etc/astronomican-agent/config.json
+Restart=on-failure
+RestartSec=5s
+# A revoked agent exits with status 3: do not restart it.
+RestartPreventExitStatus=3
+# Runs as root: `qm importdisk` writes /etc/pve and the storage backends, so
+# the file system cannot be made read-only here. Kept to what does not break
+# qm/LVM/ZFS.
+User=root
+UMask=0077
+NoNewPrivileges=yes
+ProtectHome=yes
+StateDirectory=astronomican-agent
+StateDirectoryMode=0700
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,1 @@
+-- Migration: 018_create_robots (down)

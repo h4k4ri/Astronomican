@@ -1,0 +1,156 @@
+.executions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.execution-card {
+  background: var(--color-bg-card);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  display: flex;
+  gap: 16px;
+  transition: all 0.3s;
+}
+
+.execution-card:hover {
+  border-color: rgba(var(--color-primary-rgb), 0.4);
+  box-shadow: 0 4px 20px rgba(var(--color-primary-rgb), 0.1);
+}
+
+.execution-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, rgba(var(--color-primary-rgb), 0.1), rgba(var(--color-primary-rgb), 0.05));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.execution-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.execution-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.execution-connection {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.execution-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-icon {
+  flex-shrink: 0;
+}
+
+.status-icon.success {
+  color: var(--color-success);
+}
+
+.status-icon.failed {
+  color: var(--color-danger);
+}
+
+.status-icon.running {
+  color: var(--color-primary);
+  animation: pulse 1.5s infinite;
+}
+
+.status-icon.pending {
+  color: var(--color-warning);
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.execution-status-text {
+  font-size: 13px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: var(--radius-lg);
+}
+
+.execution-status-text.success {
+  background: rgba(var(--color-success-rgb), 0.1);
+  color: var(--color-success);
+}
+
+.execution-status-text.failed {
+  background: rgba(var(--color-danger-rgb), 0.1);
+  color: var(--color-danger);
+}
+
+.execution-status-text.running {
+  background: rgba(var(--color-primary-rgb), 0.1);
+  color: var(--color-primary);
+}
+
+.execution-status-text.pending {
+  background: rgba(var(--color-warning-rgb), 0.1);
+  color: var(--color-warning);
+}
+
+.execution-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.execution-meta span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.execution-error {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: rgba(var(--color-danger-rgb), 0.05);
+  border-left: 3px solid var(--color-danger);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  font-size: 13px;
+  color: var(--color-danger);
+  word-break: break-word;
+}
+
+.execution-duration {
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+@media (max-width: 640px) {
+  .execution-card {
+    flex-direction: column;
+  }
+
+  .execution-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .execution-meta {
+    flex-direction: column;
+    gap: 8px;
+  }
+}

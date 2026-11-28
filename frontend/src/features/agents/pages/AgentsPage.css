@@ -1,0 +1,39 @@
+.agents-kv {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1rem;
+  align-items: center;
+}
+
+.agents-mono {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  word-break: break-all;
+}
+
+.agents-msg {
+  max-width: 420px;
+  white-space: normal;
+}
+
+.agents-command {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.agents-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+
+.agents-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 180px;
+}
+
+.agents-detail td {
+  background: var(--bg-secondary, transparent);
+}

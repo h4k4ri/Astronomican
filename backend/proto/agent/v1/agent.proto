@@ -1,0 +1,262 @@
+// Astronomican node agent protocol.
+//
+// The agent runs on each Proxmox node and always dials out to Astronomican over
+// mTLS (TLS 1.3). Enrollment is the only RPC that accepts a connection without
+// a client certificate; everything else requires the certificate the agent
+// received when it enrolled.
+//
+// Regenerate with `make proto` (buf, pinned plugin versions).
+syntax = "proto3";
+
+package astronomican.agent.v1;
+
+option go_package = "github.com/h4k4ri/astronomican/backend/proto/agent/v1;agentv1";
+
+// Enrollment trades a one-time token and a CSR for a client certificate.
+// Served on the same port as AgentService, without client authentication.
+service EnrollmentService {
+  rpc Enroll(EnrollRequest) returns (EnrollResponse);
+}
+
+// AgentService requires a valid, non-revoked client certificate.
+service AgentService {
+  // Connect is the long-lived control stream: the server pushes jobs, the
+  // agent streams heartbeats, progress, logs and results back.
+  rpc Connect(stream AgentMessage) returns (stream ServerMessage);
+  // Renew issues a fresh certificate for a new key before the current one
+  // expires. Authenticated by the current certificate.
+  rpc Renew(RenewRequest) returns (RenewResponse);
+}
+
+message EnrollRequest {
+  // One-time enrollment token created in the UI.
+  string token = 1;
+  // PKCS#10 certificate request, DER encoded. The private key never leaves
+  // the node.
+  bytes csr_der = 2;
+  string hostname = 3;
+  string version = 4;
+  // Proxmox node name as reported by the node (informational; the binding
+  // comes from the token).
+  string node_name = 5;
+}
+
+message EnrollResponse {
+  string agent_id = 1;
+  // Client certificate, DER encoded.
+  bytes certificate_der = 2;
+  // Agent CA certificate, DER encoded (the one the fingerprint pins).
+  bytes ca_der = 3;
+  int64 not_after_unix = 4;
+  // Proxmox node name the agent is bound to.
+  string node_name = 5;
+  // The agent's own token ("psa_..."), returned only here. The server keeps
+  // only a keyed hash of it.
+  string agent_token = 6;
+}
+
+message RenewRequest {
+  bytes csr_der = 1;
+}
+
+message RenewResponse {
+  bytes certificate_der = 1;
+  int64 not_after_unix = 2;
+}
+
+// ---------------------------------------------------------------- stream
+
+message AgentMessage {
+  oneof payload {
+    Hello hello = 1;
+    Heartbeat heartbeat = 2;
+    JobUpdate job_update = 3;
+    JobLog job_log = 4;
+    JobResult job_result = 5;
+    TokenAck token_ack = 6;
+  }
+}
+
+message ServerMessage {
+  oneof payload {
+    Welcome welcome = 1;
+    JobRequest job_request = 2;
+    CancelJob cancel_job = 3;
+    // Sent before the server closes the stream (revocation, replacement).
+    Disconnect disconnect = 4;
+    // A rotated agent token for the agent to store; answered with TokenAck.
+    RotateToken rotate_token = 5;
+  }
+}
+
+// RotateToken delivers a new agent token over the established stream. The
+// agent writes it atomically to its token file and acknowledges; until then
+// the server keeps accepting the previous token.
+message RotateToken {
+  string rotation_id = 1;
+  string token = 2;
+}
+
+message TokenAck {
+  string rotation_id = 1;
+  bool ok = 2;
+  string error = 3;
+}
+
+message Hello {
+  string agent_id = 1;
+  string version = 2;
+  string hostname = 3;
+  string node_name = 4;
+  // Job types this agent understands (JobRequest spec field names).
+  repeated string capabilities = 5;
+}
+
+message Heartbeat {
+  int64 unix_time = 1;
+  int32 running_jobs = 2;
+}
+
+message Welcome {
+  int32 heartbeat_interval_seconds = 1;
+  // True when the certificate is close to expiry and should be renewed now.
+  bool renew_certificate = 2;
+}
+
+message Disconnect {
+  string reason = 1;
+}
+
+message CancelJob {
+  string job_id = 1;
+}
+
+// ---------------------------------------------------------------- jobs
+
+message JobRequest {
+  string job_id = 1;
+  // Hard limit for the whole job; the agent cancels it after this.
+  int32 timeout_seconds = 2;
+  // Exactly one spec. An agent that receives a JobRequest without a spec it
+  // understands (e.g. a newer server) must refuse it.
+  oneof spec {
+    ImageDownloadSpec image_download = 10;
+    ImageListSpec image_list = 11;
+    ImageDeleteSpec image_delete = 12;
+    TemplateCreateSpec template_create = 13;
+    TemplateDeleteSpec template_delete = 14;
+    VMDeploySpec vm_deploy = 15;
+    VMPowerSpec vm_power = 16;
+    VMDeleteSpec vm_delete = 17;
+  }
+}
+
+// Downloads a cloud image into the agent's local cache.
+message ImageDownloadSpec {
+  // http or https only.
+  string url = 1;
+  // "sha256:<hex>" or "sha512:<hex>". Empty = no verification.
+  string checksum = 2;
+  // File name inside the cache dir. Empty = derived from the URL.
+  string file_name = 3;
+}
+
+message ImageListSpec {}
+
+message ImageDeleteSpec {
+  string file_name = 1;
+}
+
+// Creates a VM template from a cloud image (download, verify, import).
+message TemplateCreateSpec {
+  int32 vmid = 1;
+  string name = 2;
+  string source_url = 3;
+  string checksum = 4;
+  string file_name = 5;
+  string target_storage = 6;
+  string bridge = 7;
+  int32 cpu_cores = 8;
+  int32 memory_mb = 9;
+  // Remove the cached image after the import (default keeps it cached).
+  bool remove_cached_image = 10;
+}
+
+message TemplateDeleteSpec {
+  int32 vmid = 1;
+}
+
+// Full cloud-init deploy: create, import disk, cloud-init, resize, start.
+message VMDeploySpec {
+  int32 vmid = 1;
+  string name = 2;
+  int32 cpu_cores = 3;
+  int32 memory_mb = 4;
+  string bridge = 5;
+  string resource_pool = 6;
+  string target_storage = 7;
+  // Source volume, e.g. "local:iso/jammy.img" or "local:import/jammy.qcow2".
+  string source_volume_id = 8;
+  int32 disk_gb = 9;
+  string ci_user = 10;
+  string ci_password = 11;
+  repeated string ssh_keys = 12;
+  // e.g. "ip=dhcp" or "ip=10.0.0.5/24,gw=10.0.0.1".
+  string ip_config = 13;
+  bool start = 14;
+}
+
+message VMPowerSpec {
+  enum Action {
+    ACTION_UNSPECIFIED = 0;
+    ACTION_START = 1;
+    ACTION_STOP = 2;
+  }
+  int32 vmid = 1;
+  Action action = 2;
+}
+
+message VMDeleteSpec {
+  int32 vmid = 1;
+  // Also remove the VM from jobs, replication, HA and backup config.
+  bool purge = 2;
+}
+
+message JobUpdate {
+  string job_id = 1;
+  // Stage name, e.g. "downloading", "creating", "importing_disk",
+  // "configuring", "resizing", "starting".
+  string stage = 2;
+  string message = 3;
+  int32 progress = 4;
+  // Proxmox task UPID of the current step, when there is one.
+  string upid = 5;
+}
+
+message JobLog {
+  string job_id = 1;
+  string line = 2;
+}
+
+message JobResult {
+  string job_id = 1;
+  bool success = 2;
+  string error = 3;
+  // Stage the job was in when it ended.
+  string stage = 4;
+  string upid = 5;
+  // Deploy: whether this job created the VM (so it can be cleaned up).
+  bool vm_created = 6;
+  // Deploy/delete: the VM did not exist.
+  bool vm_not_found = 7;
+  // Image jobs.
+  CachedImage image = 8;
+  repeated CachedImage images = 9;
+}
+
+message CachedImage {
+  string file_name = 1;
+  int64 size_bytes = 2;
+  string sha256 = 3;
+  int64 modified_unix = 4;
+}

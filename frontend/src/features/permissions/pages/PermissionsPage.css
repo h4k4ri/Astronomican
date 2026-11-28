@@ -1,0 +1,71 @@
+.permissions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.permission-group {
+  background: var(--color-bg-card);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: all 0.3s;
+}
+
+.permission-group:hover {
+  border-color: rgba(var(--color-primary-rgb), 0.4);
+  box-shadow: 0 4px 20px rgba(var(--color-primary-rgb), 0.1);
+}
+
+.permission-group-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, rgba(var(--color-primary-rgb), 0.08), transparent);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-primary);
+}
+
+.permission-group-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0;
+  text-transform: capitalize;
+}
+
+.permission-group-actions {
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.permission-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+  border-left: 3px solid;
+}
+
+.permission-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.permission-action {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+@media (max-width: 640px) {
+  .permissions-grid {
+    grid-template-columns: 1fr;
+  }
+}

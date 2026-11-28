@@ -1,0 +1,248 @@
+/* Action engine UI (dialogs, task progress, resource tables). Uses the
+   app's theme tokens so it follows light/dark mode. */
+
+.px-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.px-dialog__footer .btn {
+  width: auto;
+}
+
+.px-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.px-icon-btn:hover {
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.px-danger {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  margin-top: 8px;
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  background: rgba(var(--color-danger-rgb), 0.08);
+  font-size: 13px;
+}
+
+.px-danger svg {
+  flex: none;
+  color: var(--color-danger);
+}
+
+.px-danger__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  cursor: pointer;
+}
+
+.px-open-params {
+  margin-top: 4px;
+  padding: 12px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.px-open-params__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.px-open-params__row {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr auto;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.px-task {
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.px-task--ok {
+  border-color: var(--color-success);
+}
+
+.px-task--fail {
+  border-color: var(--color-danger);
+}
+
+.px-task__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.px-task--ok .px-task__head {
+  color: var(--color-success);
+}
+
+.px-task--fail .px-task__head {
+  color: var(--color-danger);
+}
+
+.px-task__upid {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  word-break: break-all;
+}
+
+.px-task__log {
+  max-height: 220px;
+  overflow: auto;
+  margin: 10px 0 0;
+  padding: 10px;
+  font-size: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.px-spin {
+  animation: px-spin 0.9s linear infinite;
+}
+
+@keyframes px-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.px-row-actions,
+.px-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.px-action-bar {
+  margin-bottom: 12px;
+}
+
+.px-row-actions > .btn,
+.px-action-bar > .btn {
+  width: auto;
+  flex: 0 0 auto;
+}
+
+.card-header .px-row-actions {
+  justify-content: flex-end;
+}
+
+.px-btn-danger-outline {
+  border-color: var(--color-danger) !important;
+  color: var(--color-danger) !important;
+}
+
+.px-resource {
+  margin-bottom: 16px;
+}
+
+.px-section-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.px-kv {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) 1fr;
+  gap: 4px 16px;
+  font-size: 13px;
+}
+
+.px-kv dt {
+  color: var(--color-text-secondary);
+}
+
+.px-kv dd {
+  margin: 0;
+  word-break: break-word;
+}
+
+.px-explorer-path {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.px-explorer-path .form-input {
+  flex: 1 1 180px;
+  min-width: 0;
+  width: auto;
+}
+
+.px-explorer-path > .btn {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.px-param-tech {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.px-explorer-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.px-explorer-crumbs button {
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.px-token-reveal {
+  padding: 12px;
+  border: 1px solid var(--color-success);
+  border-radius: var(--radius-md);
+  background: rgba(var(--color-success-rgb), 0.08);
+  word-break: break-all;
+}
+
+@media (max-width: 600px) {
+  .px-open-params__row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.px-param-help {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}

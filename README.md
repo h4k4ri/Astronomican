@@ -50,7 +50,50 @@ flowchart LR
 The stack is composed with Docker Compose. The frontend and API use HTTPS, the
 database is bound to loopback, and MCP is opt-in through its Compose profile.
 
-## Quick start
+## Beta release — Docker quickstart
+
+The beta release publishes versioned API, frontend and optional MCP images to
+GHCR. The repository is private, so the host must be authenticated before
+pulling the images:
+
+```bash
+echo "$GHCR_READ_PACKAGES_TOKEN" | docker login ghcr.io -u h4k4ri --password-stdin
+```
+
+The token needs `read:packages`. From a checkout of the beta tag:
+
+```bash
+export DOMAIN=astronomican.example.com   # or 127.0.0.1 for local use
+./install-beta.sh
+```
+
+The installer generates a random database password and encryption key in a
+mode-600 `.env`, pulls the immutable beta images, and starts the stack. Open
+`https://$DOMAIN:5173/login` and change the bootstrap password immediately:
+
+```text
+admin@astronomican.local / admin123
+```
+
+The beta uses self-signed HTTPS certificates and Linux host networking. For a
+different beta version or install location:
+
+```bash
+ASTRONOMICAN_VERSION=v0.1.0-beta.1 \
+ASTRONOMICAN_HOME=/opt/astronomican \
+./install-beta.sh
+```
+
+Upgrade and rollback are image-only operations:
+
+```bash
+sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=v0.1.0-beta.2/' .env
+docker compose --env-file .env -f docker-compose.beta.yml pull
+docker compose --env-file .env -f docker-compose.beta.yml up -d
+```
+
+To stop the beta while retaining data, run `docker compose ... down`. Do not
+use `down -v` unless deleting the database and TLS volumes is intentional.
 
 ### Prerequisites
 

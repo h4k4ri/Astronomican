@@ -5,6 +5,7 @@
 # Secrets, certificates and machine-specific configuration
 .env.*
 !.env.example
+!.env.beta.example
 *.key
 *.pem
 *.crt
